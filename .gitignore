@@ -1,0 +1,25 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Generated training data (regenerate with `uv run make-data`)
+data/
+
+# Trained adapters and fused models (regenerate by training)
+adapters/
+fused-model/
+
+# Hugging Face model cache, if it lands locally
+.cache/
+
+# Tool caches
+.mypy_cache/
+.ruff_cache/
+

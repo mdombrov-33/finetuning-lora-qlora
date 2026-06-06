@@ -1,0 +1,56 @@
+# MLX LoRA fine-tuning config.
+# Run training with:  uv run mlx_lm.lora --config lora_config.yaml
+#
+# Every knob below maps to a real fine-tuning concept. Read the comments —
+# this file IS the lesson.
+
+# The frozen base model we adapt. Small (~0.5B) so it trains in minutes on an M4.
+model: "Qwen/Qwen2.5-0.5B-Instruct"
+
+train: true
+
+# Folder containing train.jsonl + valid.jsonl (created by `uv run make-data`).
+data: "data"
+
+# Where the trained adapter gets saved.
+adapter_path: "adapters"
+
+# --- The LoRA knobs (the part people actually mean by "LoRA") ---------------
+# We don't touch the base weights. We inject a low-rank update Δ = B @ A into
+# some layers, and train only A and B.
+fine_tune_type: lora
+
+lora_parameters:
+  # How many of the model's transformer layers get an adapter (from the top).
+  # More layers = more capacity to learn, more params to train.
+  keys: ["self_attn.q_proj", "self_attn.v_proj"]
+  # rank: the "low" in low-rank. The adapter is two skinny matrices of this
+  # width. r=8 is tiny; bigger r = more expressive but more to train / overfit.
+  rank: 8
+  # scale = lora_alpha / rank in other frameworks; how strongly the adapter
+  # nudges the base model.
+  scale: 16.0
+  dropout: 0.0
+
+# How many transformer layers (from the top) to attach adapters to. -1 = all.
+num_layers: 8
+
+# --- The training loop knobs ------------------------------------------------
+batch_size: 4
+# One "iter" = one batch. With ~24 tiny examples, 300 iters means many passes
+# over the data — enough to MEMORIZE these invented facts (which is exactly the
+# goal here; in real projects you'd use far more data and fewer passes).
+iters: 300
+learning_rate: 1.0e-4
+
+# Print a validation-loss check-in periodically so you can watch it learn.
+steps_per_eval: 50
+steps_per_report: 25
+val_batches: -1   # use the whole valid set
+
+# Keep the base model in 16-bit. (To make this true *QLoRA*, you'd train on a
+# 4-bit-quantized base instead — see the README. bitsandbytes-style 4-bit isn't
+# available on Mac, but MLX can load pre-quantized models.)
+max_seq_length: 512
+grad_checkpoint: false
+seed: 0
